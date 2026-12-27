@@ -1,0 +1,47 @@
+{
+  "name": "top-control",
+  "productName": "Top Control",
+  "version": "0.1.0",
+  "description": "Windows floating notch hub with a zero-install phone remote over local Wi-Fi",
+  "author": "Top Control",
+  "license": "MIT",
+  "type": "module",
+  "main": "./out/main/index.js",
+  "scripts": {
+    "dev": "npm run build:phone && electron-vite dev",
+    "dev:phone": "vite --config vite.phone.config.ts",
+    "build:phone": "vite build --config vite.phone.config.ts",
+    "build:electron": "electron-vite build",
+    "build": "npm run build:phone && npm run build:electron && tsc --noEmit -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "start": "electron-vite preview",
+    "start:headless": "node ./out/main/headless.js",
+    "dist:win": "npm run build && electron-builder --win nsis portable zip --x64",
+    "postinstall": "electron-builder install-app-deps"
+  },
+  "dependencies": {
+    "busboy": "^1.6.0",
+    "koffi": "^2.9.1",
+    "qrcode": "^1.5.4",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/busboy": "^1.5.4",
+    "@types/node": "^22.10.2",
+    "@types/qrcode": "^1.5.5",
+    "@types/react": "^19.0.2",
+    "@types/react-dom": "^19.0.2",
+    "@types/ws": "^8.5.13",
+    "@vitejs/plugin-react": "^4.3.4",
+    "electron": "^33.3.1",
+    "electron-builder": "^25.1.8",
+    "electron-vite": "^3.1.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.6",
+    "vitest": "^2.1.8"
+  }
+}

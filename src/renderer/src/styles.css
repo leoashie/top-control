@@ -1,0 +1,361 @@
+:root {
+  color-scheme: dark;
+  --bg: #070709;
+  --panel: #121218;
+  --line: rgba(255, 255, 255, 0.08);
+  --text: #f4f1ea;
+  --muted: #9b978c;
+  --accent: #7dffc3;
+  --danger: #ff7a7a;
+  font-family: "Segoe UI", "SF Pro Text", sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  overflow: hidden;
+  color: var(--text);
+}
+
+button {
+  border: 0;
+  border-radius: 12px;
+  background: #23232c;
+  color: var(--text);
+  padding: 8px 12px;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.stage {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+.pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #050507;
+  color: var(--text);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+
+.pill.collapsed {
+  margin-top: 2px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  min-width: 188px;
+  justify-content: center;
+}
+
+.pill.mini {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+}
+
+.pill.live {
+  box-shadow: 0 0 0 1px rgba(125, 255, 195, 0.25), 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #5c5c66;
+}
+
+.dot.on {
+  background: var(--accent);
+  box-shadow: 0 0 10px var(--accent);
+}
+
+.pin-mini {
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.12em;
+}
+
+.hub {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(180deg, #101016, #09090d);
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: expand 180ms ease-out;
+}
+
+.hub.drop {
+  outline: 2px solid var(--accent);
+}
+
+@keyframes expand {
+  from {
+    transform: scale(0.92);
+    opacity: 0.4;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.hub-head,
+.row,
+.head-actions,
+.tabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hub-head {
+  justify-content: space-between;
+}
+
+.tabs button {
+  flex: 1;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  padding: 8px 4px;
+}
+
+.tabs button.active {
+  background: #1d1d26;
+  color: var(--text);
+}
+
+.panel {
+  flex: 1;
+  overflow: auto;
+  background: var(--panel);
+  border-radius: 20px;
+  padding: 12px;
+}
+
+.qr {
+  width: 168px;
+  height: 168px;
+  display: block;
+  margin: 0 auto 10px;
+  border-radius: 16px;
+}
+
+.pin-block {
+  text-align: center;
+}
+
+.pin {
+  display: block;
+  font-size: 36px;
+  letter-spacing: 0.28em;
+  margin: 4px 0;
+}
+
+.label,
+.muted,
+.url {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.url {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  text-align: center;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.card {
+  background: #1a1a22;
+  border-radius: 14px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.card strong {
+  display: block;
+}
+
+.card p {
+  margin: 0 0 8px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 72px;
+  overflow: hidden;
+}
+
+.dropzone {
+  border: 1px dashed rgba(255, 255, 255, 0.18);
+  border-radius: 14px;
+  padding: 16px;
+  text-align: center;
+  color: var(--muted);
+}
+
+.dropzone.hot {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  align-content: start;
+}
+
+.grid .wide {
+  grid-column: 1 / -1;
+}
+
+.danger {
+  background: #3a1d22;
+  color: var(--danger);
+}
+
+.ghost {
+  background: transparent;
+  color: var(--muted);
+}
+
+.badge {
+  font-size: 11px;
+  color: #111;
+  background: #f0d48a;
+  border-radius: 999px;
+  padding: 3px 8px;
+}
+
+.error {
+  color: var(--danger);
+  margin: 0;
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 10px 0 4px;
+  font-size: 13px;
+}
+
+.toggle span {
+  white-space: nowrap;
+}
+
+.panel input {
+  width: 100%;
+  border: 0;
+  border-radius: 12px;
+  background: #1a1a22;
+  color: var(--text);
+  padding: 8px 10px;
+}
+
+.panel h2 {
+  margin: 8px 0 0;
+  font-size: 14px;
+}
+
+/* v4 3D glass polish */
+.notch-logo {
+  width: 20px;
+  height: 20px;
+  display: block;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.6));
+}
+
+.pill {
+  background: linear-gradient(180deg, #1a1d24 0%, #0a0b0e 60%, #050507 100%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -1px 0 rgba(0, 0, 0, 0.6), 0 10px 26px rgba(0, 0, 0, 0.5);
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+
+.pill.live {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 0 0 1px rgba(125, 255, 195, 0.22), 0 10px 26px rgba(0, 0, 0, 0.5);
+}
+
+.hub {
+  background:
+    radial-gradient(120% 40% at 50% 0%, rgba(255, 255, 255, 0.07), transparent 70%),
+    linear-gradient(180deg, #15171d 0%, #0b0c10 100%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 24px 60px rgba(0, 0, 0, 0.6);
+  gap: 12px;
+  padding: 14px;
+}
+
+button {
+  background: linear-gradient(180deg, #2a2d36, #1d1f26);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 3px 8px rgba(0, 0, 0, 0.3);
+  transition: transform 120ms ease;
+}
+
+button:active {
+  transform: scale(0.97);
+}
+
+.ghost {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.tabs {
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 14px;
+  padding: 3px;
+}
+
+.tabs button {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.tabs button.active {
+  background: linear-gradient(180deg, #343844, #24272f);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+.card {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.02));
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}

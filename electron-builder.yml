@@ -1,0 +1,37 @@
+appId: app.topcontrol.desktop
+productName: Top Control
+copyright: Copyright © 2026 Top Control
+directories:
+  output: release
+  buildResources: build
+files:
+  - out/**/*
+  - package.json
+extraResources:
+  - from: dist/phone
+    to: phone
+  - from: build/icon.png
+    to: icon.png
+asarUnpack:
+  - '**/*.node'
+  - node_modules/koffi/**
+win:
+  icon: build/icon.png
+  target:
+    - target: nsis
+      arch:
+        - x64
+    - target: portable
+      arch:
+        - x64
+    - target: zip
+      arch:
+        - x64
+  artifactName: TopControl-${version}-${arch}.${ext}
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  shortcutName: Top Control
+portable:
+  artifactName: TopControl-Windows.exe
