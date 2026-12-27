@@ -466,7 +466,7 @@ export class PowerShellNativeController implements NativeController {
       '-NoProfile',
       '-Command',
       'Get-CimInstance -Namespace root/WMI -ClassName WmiMonitorBrightnessMethods | ForEach-Object { $_.WmiSetBrightness(1, ' + clamped + ') }'
-    ]).catch(() => undefined)
+    ])
     this.record('brightness.set', { level: clamped })
   }
 
@@ -494,17 +494,19 @@ export class PowerShellNativeController implements NativeController {
       this.record('windows.focus', { query, found: false })
       return false
     }
-    await this.bridge.call({ op: 'focus', hwnd: match.hwnd })
-    this.record('windows.focus', { query, pid: match.pid })
-    return true
+    const reply = await this.bridge.call({ op: 'focus', hwnd: match.hwnd })
+    const focused = reply.focused !== false
+    this.record('windows.focus', { query, pid: match.pid, focused })
+    return focused
   }
 
   async closeWindow(query: string): Promise<boolean> {
     const match = findWindowMatch(await this.listBridgeWindows(), query)
     if (match) {
-      await this.bridge.call({ op: 'close', hwnd: match.hwnd })
-      this.record('windows.close', { query, pid: match.pid, hwnd: match.hwnd })
-      return true
+      const reply = await this.bridge.call({ op: 'close', hwnd: match.hwnd })
+      const closed = reply.closed !== false
+      this.record('windows.close', { query, pid: match.pid, hwnd: match.hwnd, closed })
+      return closed
     }
     const name = normalizeWindowQuery(query).at(-1)?.replace(/\s+/g, '') ?? ''
     if (name && /^[\p{L}\p{N}._-]+$/u.test(name)) {

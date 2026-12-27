@@ -29,7 +29,7 @@ export async function planAiSteps(task: string, settings: AiSettings, signal: Ab
         {
           role: 'system',
           content:
-            'You control a Windows PC. Reply with JSON only: {"steps":[{"action":"open|screenshot|shell|windows|lock|sleep|battery|ip|type|click|google|youtube|focus|close|volume|press|clipboard|files|status","arg":"..."}]}. Use at most 5 steps. Prefer built-in actions. For shell, use safe PowerShell.'
+            'You control a Windows PC. Reply with JSON only: {"steps":[{"action":"open|install|find|apps|screenshot|shell|run|windows|lock|sleep|shutdown|restart|battery|ip|wifi|disk|uptime|type|click|right click|scroll up|scroll down|google|youtube|focus|close|kill|volume|volume up|volume down|mute|unmute|play|pause|next|prev|brightness|press|copy|paste|clipboard|files|status","arg":"..."}]}. Use at most 5 steps. Prefer built-in actions. For shell, use safe PowerShell. Never claim success yourself; the PC reports the real result of each step.'
         },
         { role: 'user', content: task }
       ]
@@ -62,27 +62,7 @@ export async function executeAiStep(
     await host.native.click(arg === 'right' ? 'right' : 'left')
     return { text: `Clicked ${arg === 'right' ? 'right' : 'left'}.` }
   }
-  const mapped = [
-    'open',
-    'screenshot',
-    'shell',
-    'windows',
-    'lock',
-    'sleep',
-    'battery',
-    'ip',
-    'google',
-    'youtube',
-    'focus',
-    'close',
-    'volume',
-    'press',
-    'clipboard',
-    'files',
-    'status'
-  ].includes(action)
-    ? `${action}${arg ? ` ${arg}` : ''}`
-    : ''
+  const mapped = `${action}${arg ? ` ${arg}` : ''}`
   if (!mapped) {
     return { text: `Unknown AI action: ${step.action}` }
   }

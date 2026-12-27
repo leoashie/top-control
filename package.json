@@ -1,7 +1,7 @@
 {
   "name": "top-control",
   "productName": "Top Control",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "Windows floating notch hub with a zero-install phone remote over local Wi-Fi",
   "author": "Top Control",
   "license": "MIT",

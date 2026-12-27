@@ -41,7 +41,7 @@ describe('built-in task runner', () => {
     expect(parseBuiltinCommand('shell Get-Date')).toEqual({ name: 'shell', arg: 'Get-Date' })
     expect(parseBuiltinCommand('run echo hi')).toEqual({ name: 'run', arg: 'echo hi' })
     expect(parseBuiltinCommand('cancel shutdown')).toEqual({ name: 'cancel shutdown', arg: '' })
-    expect(parseBuiltinCommand('please open chrome')).toBeNull()
+    expect(parseBuiltinCommand('please open chrome')).toEqual({ name: 'open', arg: 'chrome' })
     expect(parseBuiltinCommand('google cute cats')).toEqual({ name: 'google', arg: 'cute cats' })
     expect(parseBuiltinCommand('youtube lofi beats')).toEqual({ name: 'youtube', arg: 'lofi beats' })
     expect(parseBuiltinCommand('open youtube and search lofi')).toEqual({
