@@ -1,3 +1,4 @@
+export const APP_VERSION = '0.5.0'
 export const DEFAULT_PORT = 47821
 export const PIN_TTL_MS = 5 * 60 * 1000
 export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024
@@ -44,6 +45,39 @@ export interface WindowInfo {
   pid: number
 }
 
+export interface UiElementInfo {
+  name: string
+  controlType: string
+  automationId?: string
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+export interface UiInspectResult {
+  ok: boolean
+  windowTitle?: string
+  elements: UiElementInfo[]
+  error?: string
+}
+
+export interface UiActionResult {
+  ok: boolean
+  message: string
+  element?: UiElementInfo
+}
+
+export interface UpdateInfo {
+  currentVersion: string
+  latestVersion?: string
+  updateAvailable: boolean
+  downloadUrl?: string
+  releaseUrl?: string
+  checkedAt?: number
+  error?: string
+}
+
 export type BrowseFolder = 'downloads' | 'desktop' | 'documents'
 
 export interface BrowseFile {
@@ -64,6 +98,7 @@ export interface TaskEvent {
 }
 
 export interface HubState {
+  version: string
   pin: string
   pinExpiresAt: number
   urls: string[]
@@ -83,6 +118,7 @@ export interface HubState {
   tasks: TaskEvent[]
   ai: AiPublicSettings
   openAtLogin: boolean
+  update?: UpdateInfo
 }
 
 export type MouseButton = 'left' | 'right'

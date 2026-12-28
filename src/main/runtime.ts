@@ -5,10 +5,13 @@ import { join } from 'node:path'
 import QRCode from 'qrcode'
 import { WebSocketServer, type WebSocket } from 'ws'
 import {
+  APP_VERSION,
   DEFAULT_PORT,
   type HubState,
-  type ServerMessage
+  type ServerMessage,
+  type UpdateInfo
 } from '../shared/protocol'
+import { checkForUpdates } from './updater'
 import { ClipboardHistory, MemoryClipboard, type ClipboardAdapter } from './clipboard/history'
 import { createNativeController } from './native'
 import type { NativeController } from './native/types'
@@ -59,6 +62,7 @@ export interface NotchRuntime {
   runTask: (text: string) => Promise<HubState>
   stopTask: () => Promise<HubState>
   setOpenAtLogin: (enabled: boolean) => Promise<HubState>
+  checkUpdate: () => Promise<HubState>
   close: () => Promise<void>
   onChange: (listener: () => void) => () => void
 }
@@ -96,6 +100,7 @@ export async function createRuntime(options: RuntimeOptions): Promise<NotchRunti
   await ai.init()
   const folders = options.folders ?? defaultFolders()
   let openAtLogin = Boolean(options.openAtLogin)
+  let updateInfo: UpdateInfo | undefined
 
   const openPath = async (filePath: string) => {
     const platform = options.platform ?? process.platform
@@ -174,6 +179,18 @@ export async function createRuntime(options: RuntimeOptions): Promise<NotchRunti
     ai: {
       publicView: () => ai.publicView(),
       save: (next) => ai.save(next)
+    },
+    getStatus: () => ({
+      platform: options.platform ?? process.platform,
+      mockNative: native.mocked,
+      ai: ai.publicView(),
+      openAtLogin,
+      update: updateInfo
+    }),
+    checkUpdate: async () => {
+      updateInfo = await checkForUpdates(APP_VERSION)
+      notify()
+      return updateInfo
     },
     onShelfChanged: () => {
       broadcast({ type: 'shelf', items: shelf.list() })
@@ -318,6 +335,7 @@ export async function createRuntime(options: RuntimeOptions): Promise<NotchRunti
     })
     const ips = listLanIPv4()
     return {
+      version: APP_VERSION,
       pin: pairing.pin,
       pinExpiresAt: pairing.pinExpiresAt,
       urls,
@@ -336,8 +354,16 @@ export async function createRuntime(options: RuntimeOptions): Promise<NotchRunti
       internetError: tunnelState.error,
       tasks: tasks.list(),
       ai: ai.publicView(),
-      openAtLogin
+      openAtLogin,
+      update: updateInfo
     }
+  }
+
+  if (!process.env.VITEST) {
+    void checkForUpdates(APP_VERSION).then((info) => {
+      updateInfo = info
+      notify()
+    })
   }
 
   return {
@@ -427,6 +453,11 @@ export async function createRuntime(options: RuntimeOptions): Promise<NotchRunti
     setOpenAtLogin: async (enabled: boolean) => {
       openAtLogin = Boolean(enabled)
       lastAction = enabled ? 'login.on' : 'login.off'
+      notify()
+      return getState()
+    },
+    checkUpdate: async () => {
+      updateInfo = await checkForUpdates(APP_VERSION)
       notify()
       return getState()
     },

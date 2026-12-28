@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { TASK_LOG_LIMIT, type TaskEvent } from '../../shared/protocol'
-import { executeAiStep, planAiSteps } from './ai'
+import { isAiAvailable, runAiAgentLoop } from './ai'
 import { runBuiltinCommand, UNRECOGNIZED_HELP, type TaskHost } from './runner'
 import type { AiSettingsStore } from './settings'
 
@@ -43,23 +43,23 @@ export class TaskService {
         return this.list()
       }
       const ai = this.settings.get()
-      if (!ai.apiKey) {
+      if (!isAiAvailable(ai)) {
         this.push('result', UNRECOGNIZED_HELP)
         return this.list()
       }
-      this.push('system', `Planning with ${ai.model}…`)
-      const steps = await planAiSteps(trimmed, ai, this.abort.signal)
-      if (steps.length === 0) {
-        this.push('result', 'The model did not return any steps.')
-        return this.list()
-      }
-      for (const [index, step] of steps.entries()) {
-        if (this.abort.signal.aborted) {
-          break
-        }
-        this.push('step', `${index + 1}. ${step.action}${step.arg ? ` ${step.arg}` : ''}`)
-        const result = await executeAiStep(step, this.host)
-        this.push('result', result.text, result.imageId, result.windows, result.files)
+      this.push('system', `Thinking with ${ai.model}…`)
+      const outcome = await runAiAgentLoop(
+        trimmed,
+        ai,
+        this.host,
+        {
+          onStep: (label) => this.push('step', label),
+          onResult: (res) => this.push('result', res.text, res.imageId, res.windows, res.files)
+        },
+        this.abort.signal
+      )
+      if (outcome.finalMessage && !this.abort.signal.aborted) {
+        this.push('result', outcome.finalMessage)
       }
     } catch (error) {
       if (this.abort?.signal.aborted) {

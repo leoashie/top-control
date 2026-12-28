@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
-import type { MediaAction, MouseButton, PowerAction, ShortcutAction, WindowInfo } from '../../shared/protocol'
+import type { MediaAction, MouseButton, PowerAction, ShortcutAction, UiActionResult, UiInspectResult, WindowInfo } from '../../shared/protocol'
 import type { NativeController, NativeEvent } from './types'
 import {
   INPUT_SIZE_X64,
@@ -411,6 +411,34 @@ if ($p -and $p.MainWindowHandle -ne 0) { [TopControlWin]::ShowWindow($p.MainWind
   async screenshot(): Promise<Buffer> {
     this.record('screenshot')
     throw new Error('Use Electron desktopCapturer for screenshots')
+  }
+
+  async inspectUi(): Promise<UiInspectResult> {
+    return { ok: false, elements: [], error: 'UI Automation requires the PowerShell bridge.' }
+  }
+
+  async clickUi(_query: string): Promise<UiActionResult> {
+    return { ok: false, message: 'UI Automation requires the PowerShell bridge.' }
+  }
+
+  async typeUi(_fieldQuery: string, _text: string): Promise<UiActionResult> {
+    return { ok: false, message: 'UI Automation requires the PowerShell bridge.' }
+  }
+
+  async clickAt(x: number, y: number, mode: 'left' | 'right' | 'double' = 'left'): Promise<UiActionResult> {
+    const cx = Math.round(x)
+    const cy = Math.round(y)
+    this.api.SetCursorPos(cx, cy)
+    if (mode === 'right') {
+      await this.click('right')
+    } else if (mode === 'double') {
+      await this.click('left')
+      await this.click('left')
+    } else {
+      await this.click('left')
+    }
+    this.record('mouse.clickAt', { x: cx, y: cy, mode })
+    return { ok: true, message: `Clicked (${mode}) at (${cx}, ${cy}).` }
   }
 }
 

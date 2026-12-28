@@ -4,7 +4,7 @@ import { extname, join, normalize, resolve, sep } from 'node:path'
 import { URL } from 'node:url'
 import Busboy from 'busboy'
 import { readFile } from 'node:fs/promises'
-import { MAX_UPLOAD_BYTES, type BrowseFolder } from '../../shared/protocol'
+import { APP_VERSION, MAX_UPLOAD_BYTES, type BrowseFolder, type UpdateInfo } from '../../shared/protocol'
 import type { ClipboardHistory } from '../clipboard/history'
 import {
   isBrowseFolder,
@@ -47,6 +47,8 @@ export interface HttpContext {
     publicView: () => unknown
     save: (next: { endpoint?: string; apiKey?: string; model?: string }) => Promise<unknown>
   }
+  getStatus?: () => Record<string, unknown>
+  checkUpdate?: () => Promise<UpdateInfo>
 }
 
 function clientKey(req: IncomingMessage): string {
@@ -240,8 +242,13 @@ export function createHttpServer(ctx: HttpContext): Server {
       const url = new URL(req.url ?? '/', `http://${host}`)
       const method = req.method ?? 'GET'
 
-      if (method === 'GET' && url.pathname === '/api/health') {
-        sendJson(res, 200, { ok: true, name: 'Top Control' })
+      if (method === 'GET' && (url.pathname === '/api/health' || url.pathname === '/api/status')) {
+        sendJson(res, 200, {
+          ok: true,
+          name: 'Top Control',
+          version: APP_VERSION,
+          ...(ctx.getStatus ? ctx.getStatus() : {})
+        })
         return
       }
 
@@ -355,6 +362,15 @@ export function createHttpServer(ctx: HttpContext): Server {
       if (method === 'POST' && url.pathname === '/api/tasks/stop') {
         ctx.tasks.stop()
         sendJson(res, 200, { events: ctx.tasks.list() })
+        return
+      }
+
+      if (method === 'GET' && url.pathname === '/api/update') {
+        if (ctx.checkUpdate) {
+          sendJson(res, 200, await ctx.checkUpdate())
+        } else {
+          sendJson(res, 200, { currentVersion: APP_VERSION, updateAvailable: false })
+        }
         return
       }
 

@@ -37,7 +37,7 @@ describe('PowerShell bridge protocol', () => {
   })
 
   it('compiles the C# bridge once and covers input, windows, UWP and WM_CLOSE', () => {
-    expect(BRIDGE_SCRIPT.match(/Add-Type/g)?.length).toBe(1)
+    expect(BRIDGE_SCRIPT.match(/Add-Type -TypeDefinition/g)?.length).toBe(1)
     for (const symbol of [
       'SendInput',
       'keybd_event',

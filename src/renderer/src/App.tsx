@@ -294,7 +294,7 @@ export function App() {
 
           {tab === 'settings' ? (
             <div className="panel list">
-              <h2>Settings</h2>
+              <h2>Settings · v{state.version}</h2>
               <label className="toggle">
                 <input
                   type="checkbox"
@@ -304,6 +304,28 @@ export function App() {
                 <span>Start with Windows</span>
               </label>
               <p className="muted">Launch Top Control automatically when you sign in.</p>
+              <div className="row" style={{ alignItems: 'center', justifyContent: 'space-between', marginTop: 6 }}>
+                <span className="muted">
+                  {state.update?.updateAvailable
+                    ? `Update available: v${state.update.latestVersion}`
+                    : state.update?.latestVersion
+                      ? `Up to date (v${state.version})`
+                      : `Version ${state.version}`}
+                </span>
+                <div className="row">
+                  {state.update?.updateAvailable && state.update.downloadUrl ? (
+                    <a
+                      href={state.update.downloadUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      style={{ color: '#4ade80', fontSize: 12, textDecoration: 'underline', alignSelf: 'center' }}
+                    >
+                      Download
+                    </a>
+                  ) : null}
+                  <button onClick={() => void window.notch.checkUpdate().then(setState)}>Check updates</button>
+                </div>
+              </div>
               <h2>AI Settings</h2>
               <p className="muted">
                 Optional. Built-in commands work with no key. Use Gemini, OpenRouter, Groq, OpenAI, or local Ollama.

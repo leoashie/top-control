@@ -1,5 +1,6 @@
 import { deflateSync } from 'node:zlib'
-import type { MediaAction, MouseButton, PowerAction, ShortcutAction, WindowInfo } from '../../shared/protocol'
+import type { MediaAction, MouseButton, PowerAction, ShortcutAction, UiActionResult, UiElementInfo, UiInspectResult, WindowInfo } from '../../shared/protocol'
+import { findBestUiElement } from './ui-match'
 import type { NativeController, NativeEvent } from './types'
 
 function crc32(buf: Buffer): number {
@@ -59,6 +60,14 @@ export class MockNativeController implements NativeController {
   windows: WindowInfo[] = [
     { title: 'Top Control', process: 'Top Control', pid: 1001 },
     { title: 'Mock Browser', process: 'chrome', pid: 1002 }
+  ]
+  uiWindowTitle = 'Mock Browser'
+  uiElements: UiElementInfo[] = [
+    { name: 'Search', controlType: 'Edit', automationId: 'search-box', x: 420, y: 64, width: 320, height: 32 },
+    { name: 'Sign In', controlType: 'Button', automationId: 'btn-signin', x: 1180, y: 64, width: 96, height: 34 },
+    { name: 'Email', controlType: 'Edit', automationId: 'email-input', x: 640, y: 310, width: 280, height: 36 },
+    { name: 'Password', controlType: 'Edit', automationId: 'password-input', x: 640, y: 370, width: 280, height: 36 },
+    { name: 'Submit', controlType: 'Button', automationId: 'btn-submit', x: 640, y: 430, width: 120, height: 38 }
   ]
   private readonly events: NativeEvent[] = []
 
@@ -149,6 +158,46 @@ export class MockNativeController implements NativeController {
 
   async minimizeAll(): Promise<void> {
     this.record('windows.minimizeAll')
+  }
+
+
+  async inspectUi(): Promise<UiInspectResult> {
+    this.record('ui.inspect', { count: this.uiElements.length })
+    return { ok: true, windowTitle: this.uiWindowTitle, elements: [...this.uiElements] }
+  }
+
+  async clickUi(query: string): Promise<UiActionResult> {
+    const match = findBestUiElement(this.uiElements, query, false)
+    if (!match) {
+      this.record('ui.click', { query, ok: false })
+      return { ok: false, message: `No UI element matching '${query}' found in '${this.uiWindowTitle}'.` }
+    }
+    this.cursor = { x: match.x, y: match.y }
+    this.record('ui.click', { query, ok: true, element: match })
+    return { ok: true, message: `Clicked ${match.controlType} '${match.name}' at (${match.x}, ${match.y}).`, element: match }
+  }
+
+  async typeUi(fieldQuery: string, text: string): Promise<UiActionResult> {
+    const match = findBestUiElement(this.uiElements, fieldQuery, true)
+    if (!match) {
+      this.record('ui.type', { query: fieldQuery, ok: false })
+      return { ok: false, message: `No input field matching '${fieldQuery}' found in '${this.uiWindowTitle}'.` }
+    }
+    this.cursor = { x: match.x, y: match.y }
+    this.typed += text
+    this.record('ui.type', { query: fieldQuery, text, ok: true, element: match })
+    return { ok: true, message: `Typed into ${match.controlType} '${match.name}'.`, element: match }
+  }
+
+  async clickAt(x: number, y: number, mode: 'left' | 'right' | 'double' = 'left'): Promise<UiActionResult> {
+    if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || y < 0) {
+      return { ok: false, message: 'Invalid screen coordinates.' }
+    }
+    const cx = Math.round(x)
+    const cy = Math.round(y)
+    this.cursor = { x: cx, y: cy }
+    this.record('mouse.clickAt', { x: cx, y: cy, mode, ok: true })
+    return { ok: true, message: `Clicked (${mode}) at (${cx}, ${cy}).` }
   }
 
   private findWindow(query: string): WindowInfo | undefined {

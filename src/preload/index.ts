@@ -16,6 +16,7 @@ const api = {
   runTask: (text: string): Promise<HubState> => ipcRenderer.invoke('hub:runTask', text),
   stopTask: (): Promise<HubState> => ipcRenderer.invoke('hub:stopTask'),
   setOpenAtLogin: (enabled: boolean): Promise<HubState> => ipcRenderer.invoke('hub:setOpenAtLogin', enabled),
+  checkUpdate: (): Promise<HubState> => ipcRenderer.invoke('hub:checkUpdate'),
   setExpanded: (expanded: boolean): Promise<boolean> => ipcRenderer.invoke('hub:setExpanded', expanded),
   quit: (): Promise<void> => ipcRenderer.invoke('hub:quit'),
   pathForFile: (file: File): string => webUtils.getPathForFile(file),

@@ -6,6 +6,7 @@ import type { ClipboardAdapter } from './clipboard/history'
 import { createSolidPng } from './native/mock'
 import { resolvePhoneRoot } from './paths'
 import { createRuntime, type NotchRuntime } from './runtime'
+import { getWindowsStartup, setWindowsStartup } from './startup'
 
 const COLLAPSED = { width: 214, height: 42 }
 const EXPANDED = { width: 420, height: 640 }
@@ -157,11 +158,19 @@ async function windowSetExpanded(next: boolean): Promise<boolean> {
   return expanded
 }
 
+let cachedOpenAtLogin = false
+
 async function applyOpenAtLogin(enabled: boolean): Promise<void> {
-  app.setLoginItemSettings({
-    openAtLogin: enabled,
-    path: process.execPath
-  })
+  cachedOpenAtLogin = enabled
+  await setWindowsStartup(enabled, process.platform, process.execPath)
+  try {
+    app.setLoginItemSettings({
+      openAtLogin: enabled,
+      path: process.env.PORTABLE_EXECUTABLE_FILE || process.execPath
+    })
+  } catch {
+    // ignore on platforms without login item API
+  }
   await runtime?.setOpenAtLogin(enabled)
   refreshTrayMenu()
   await broadcastState()
@@ -171,7 +180,7 @@ function refreshTrayMenu(): void {
   if (!tray) {
     return
   }
-  const openAtLogin = app.getLoginItemSettings().openAtLogin
+  const openAtLogin = cachedOpenAtLogin
   tray.setContextMenu(
     Menu.buildFromTemplate([
       {
@@ -210,7 +219,9 @@ function createTray(): void {
 
 async function boot(): Promise<void> {
   const mainDir = fileURLToPath(new URL('.', import.meta.url))
+  const regLogin = await getWindowsStartup(process.platform)
   const login = app.getLoginItemSettings()
+  cachedOpenAtLogin = regLogin || Boolean(login.openAtLogin)
   runtime = await createRuntime({
     phoneRoot: resolvePhoneRoot({
       packaged: app.isPackaged,
@@ -221,7 +232,7 @@ async function boot(): Promise<void> {
     userDataDir: app.getPath('userData'),
     clipboard: new ElectronClipboard(),
     captureScreenshot,
-    openAtLogin: login.openAtLogin
+    openAtLogin: cachedOpenAtLogin
   })
 
   runtime.onChange(() => {
@@ -250,6 +261,7 @@ async function boot(): Promise<void> {
     await applyOpenAtLogin(Boolean(enabled))
     return runtime?.getState()
   })
+  ipcMain.handle('hub:checkUpdate', async () => runtime?.checkUpdate())
   ipcMain.handle('hub:setExpanded', (_event, next: boolean) => windowSetExpanded(next))
   ipcMain.handle('hub:quit', () => {
     app.quit()

@@ -1,4 +1,12 @@
-import type { MediaAction, MouseButton, PowerAction, ShortcutAction, WindowInfo } from '../../shared/protocol'
+import type {
+  MediaAction,
+  MouseButton,
+  PowerAction,
+  ShortcutAction,
+  UiActionResult,
+  UiInspectResult,
+  WindowInfo
+} from '../../shared/protocol'
 
 export interface NativeEvent {
   kind: string
@@ -24,5 +32,9 @@ export interface NativeController {
   focusWindow(query: string): Promise<boolean>
   closeWindow(query: string): Promise<boolean>
   minimizeAll(): Promise<void>
+  inspectUi(): Promise<UiInspectResult>
+  clickUi(query: string): Promise<UiActionResult>
+  typeUi(fieldQuery: string, text: string): Promise<UiActionResult>
+  clickAt(x: number, y: number, mode?: 'left' | 'right' | 'double'): Promise<UiActionResult>
   getEvents(): NativeEvent[]
 }

@@ -10,6 +10,7 @@ import { listLanIPv4 } from '../server/network'
 import { isBrowseFolder, listRecentFiles, type FolderMap } from '../files/browse'
 import { openWindowsQuery, type LaunchCandidate } from './launcher'
 import { rankCandidates } from './match'
+import { formatUiSummary } from '../native/ui-match'
 
 const execFileAsync = promisify(execFile)
 
@@ -42,6 +43,13 @@ export interface BuiltinResult {
 }
 
 const KNOWN = [
+  'double click at',
+  'right click at',
+  'inspect ui',
+  'click ui',
+  'type ui',
+  'click at',
+  'wait',
   'cancel shutdown',
   'open youtube and search',
   'empty recycle bin',
@@ -124,7 +132,8 @@ function rewriteNatural(input: string): string {
     [/^find file\s+/i, 'find '],
     [/^search files\s+/i, 'find '],
     [/^storage$/i, 'disk'],
-    [/^powershell\s+/i, 'run ']
+    [/^powershell\s+/i, 'run '],
+    [/^(inspect screen|inspect window|ui tree|ui elements)$/i, 'inspect ui']
   ]
   for (const [pattern, replacement] of map) {
     if (pattern.test(lower) || pattern.test(text)) {
@@ -627,6 +636,46 @@ export async function runBuiltinCommand(input: string, host: TaskHost): Promise<
         ? 'https://www.youtube.com/results?search_query=' + encodeURIComponent(parsed.arg)
         : 'https://www.youtube.com'
       return openTarget(host, exec, url)
+    }
+    case 'inspect ui': {
+      const inspected = await host.native.inspectUi()
+      return { text: formatUiSummary(inspected), ok: inspected.ok }
+    }
+    case 'click ui': {
+      if (!parsed.arg) {
+        return { text: 'Specify an element to click, for example: click ui Sign In', ok: false }
+      }
+      const res = await host.native.clickUi(parsed.arg)
+      return { text: res.message, ok: res.ok }
+    }
+    case 'type ui': {
+      const sep = parsed.arg.indexOf('|')
+      if (sep <= 0) {
+        return { text: 'Use: type ui <field name> | <text>', ok: false }
+      }
+      const field = parsed.arg.slice(0, sep).trim()
+      const value = parsed.arg.slice(sep + 1).trim()
+      const res = await host.native.typeUi(field, value)
+      return { text: res.message, ok: res.ok }
+    }
+    case 'click at':
+    case 'double click at':
+    case 'right click at': {
+      const nums = parsed.arg.match(/\d+/g)
+      if (!nums || nums.length < 2) {
+        return { text: 'Use coordinates, for example: click at 640 360', ok: false }
+      }
+      const x = Number(nums[0])
+      const y = Number(nums[1])
+      const mode = parsed.name === 'double click at' ? 'double' : parsed.name === 'right click at' ? 'right' : 'left'
+      const res = await host.native.clickAt(x, y, mode)
+      return { text: res.message, ok: res.ok }
+    }
+    case 'wait': {
+      const rawMs = Number(parsed.arg.replace(/[^0-9.]/g, ''))
+      const ms = Number.isFinite(rawMs) && rawMs > 0 ? Math.min(5000, Math.max(100, Math.round(rawMs <= 10 ? rawMs * 1000 : rawMs))) : 1000
+      await new Promise((resolve) => setTimeout(resolve, ms))
+      return { text: 'Waited ' + ms + ' ms.', ok: true }
     }
     case 'open': {
       if (!parsed.arg) {

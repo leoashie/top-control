@@ -1,3 +1,4 @@
+import { APP_VERSION } from '../../shared/protocol'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type {
   AiPublicSettings,
@@ -15,6 +16,15 @@ type LinkState = 'offline' | 'connecting' | 'live' | 'reconnecting'
 
 const SESSION_KEY = 'notchremote.session'
 const PIN_KEY = 'notchremote.pin'
+
+function shortModelName(model?: string): string {
+  if (!model) return 'AI'
+  const last = model.split('/').pop() ?? model
+  if (last.includes('llama-3.3')) return 'Llama 3.3'
+  if (last.includes('llama-4-scout')) return 'Llama 4'
+  if (last.includes('llama-3.1')) return 'Llama 3.1'
+  return last.length > 18 ? last.slice(0, 18) + '…' : last
+}
 
 const QUICK_TASKS: { label: string; text: string }[] = [
   { label: 'Screenshot', text: 'screenshot' },
@@ -888,16 +898,18 @@ export function App() {
                     Stop task
                   </button>
                 </div>
-                <p className="muted">{ai?.configured ? 'AI ready · ' + ai.model : 'AI mode is off'}</p>
+                <p className="muted">{ai?.configured ? 'AI ready · ' + ai.model : 'AI mode is off'} · Top Control v{APP_VERSION}</p>
               </div>
             ) : null}
             <div className="chip-row" aria-label="Quick tasks">
               <button
-                className={'chip icon-chip ' + (showAi ? 'on' : '')}
+                className={'chip ' + (showAi ? 'on' : '')}
                 onClick={() => setShowAi((value) => !value)}
                 aria-label="AI settings"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}
               >
                 <Icon name="spark" />
+                <span>{ai?.configured ? `AI · ${shortModelName(ai.model)}` : 'AI Off · Set up'}</span>
               </button>
               {QUICK_TASKS.map((chip) => (
                 <button key={chip.text} className="chip" onClick={() => runTask(chip.text)}>

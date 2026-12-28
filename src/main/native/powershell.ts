@@ -1,7 +1,8 @@
 
 import { spawn, execFile, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import { promisify } from 'node:util'
-import type { MediaAction, MouseButton, PowerAction, ShortcutAction, WindowInfo } from '../../shared/protocol'
+import type { MediaAction, MouseButton, PowerAction, ShortcutAction, UiActionResult, UiInspectResult, WindowInfo } from '../../shared/protocol'
+import { parseUiElements } from './ui-match'
 import type { NativeController, NativeEvent } from './types'
 import { BRIDGE_SCRIPT } from './bridge-script'
 
@@ -525,6 +526,83 @@ export class PowerShellNativeController implements NativeController {
   async minimizeAll(): Promise<void> {
     await this.chord([VK.lwin], 0x44)
     this.record('windows.minimizeAll')
+  }
+
+
+  async inspectUi(): Promise<UiInspectResult> {
+    try {
+      const reply = await this.bridge.call({ op: 'inspect_ui' }, 15000)
+      if (reply.ok === false) {
+        const error = String(reply.error ?? 'Could not inspect active window UI.')
+        this.record('ui.inspect', { ok: false, error })
+        return { ok: false, elements: [], error }
+      }
+      const elements = parseUiElements(reply.elements)
+      const windowTitle = reply.windowTitle ? String(reply.windowTitle) : undefined
+      this.record('ui.inspect', { ok: true, windowTitle, count: elements.length })
+      return { ok: true, windowTitle, elements }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      this.record('ui.inspect', { ok: false, error: message })
+      return { ok: false, elements: [], error: message }
+    }
+  }
+
+  async clickUi(query: string): Promise<UiActionResult> {
+    const trimmed = query.trim()
+    if (!trimmed) {
+      return { ok: false, message: 'Provide a UI element name to click.' }
+    }
+    try {
+      const reply = await this.bridge.call({ op: 'click_ui', query: trimmed }, 15000)
+      const element = reply.element ? parseUiElements(reply.element)[0] : undefined
+      const message = String(reply.message ?? reply.error ?? (reply.ok === false ? 'Element not found.' : 'Clicked element.'))
+      const ok = reply.ok !== false
+      this.record('ui.click', { query: trimmed, ok, element })
+      return { ok, message, element }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      this.record('ui.click', { query: trimmed, ok: false, error: message })
+      return { ok: false, message }
+    }
+  }
+
+  async typeUi(fieldQuery: string, text: string): Promise<UiActionResult> {
+    const trimmed = fieldQuery.trim()
+    if (!trimmed) {
+      return { ok: false, message: 'Provide a field name to type into.' }
+    }
+    try {
+      const reply = await this.bridge.call({ op: 'type_ui', query: trimmed, text }, 15000)
+      const element = reply.element ? parseUiElements(reply.element)[0] : undefined
+      const message = String(reply.message ?? reply.error ?? (reply.ok === false ? 'Field not found.' : 'Typed into field.'))
+      const ok = reply.ok !== false
+      this.record('ui.type', { query: trimmed, ok, length: text.length, element })
+      return { ok, message, element }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      this.record('ui.type', { query: trimmed, ok: false, error: message })
+      return { ok: false, message }
+    }
+  }
+
+  async clickAt(x: number, y: number, mode: 'left' | 'right' | 'double' = 'left'): Promise<UiActionResult> {
+    if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || y < 0) {
+      return { ok: false, message: 'Invalid screen coordinates.' }
+    }
+    const cx = Math.round(x)
+    const cy = Math.round(y)
+    try {
+      const reply = await this.bridge.call({ op: 'click_at', x: cx, y: cy, mode })
+      const ok = reply.ok !== false
+      const message = String(reply.message ?? reply.error ?? `Clicked (${mode}) at (${cx}, ${cy}).`)
+      this.record('mouse.clickAt', { x: cx, y: cy, mode, ok })
+      return { ok, message }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      this.record('mouse.clickAt', { x: cx, y: cy, mode, ok: false, error: message })
+      return { ok: false, message }
+    }
   }
 
   async screenshot(): Promise<Buffer> {

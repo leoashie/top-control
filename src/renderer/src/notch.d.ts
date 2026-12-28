@@ -13,6 +13,7 @@ export interface NotchApi {
   runTask: (text: string) => Promise<HubState>
   stopTask: () => Promise<HubState>
   setOpenAtLogin: (enabled: boolean) => Promise<HubState>
+  checkUpdate: () => Promise<HubState>
   setExpanded: (expanded: boolean) => Promise<boolean>
   quit: () => Promise<void>
   pathForFile: (file: File) => string
